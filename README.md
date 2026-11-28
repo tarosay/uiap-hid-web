@@ -30,7 +30,7 @@ GitHub Pages で公開しているので、インストールは要りません�
 | ページ | スケッチ例 | 状態 |
 |--------|-----------|------|
 | [HID Console](https://tarosay.github.io/uiap-hid-web/hid-console.html) | `HidPrint.ino` | ✅ 公開中 |
-| [HID Graph](https://tarosay.github.io/uiap-hid-web/hid-graph.html) | `HidGraph.ino` | ✅ 公開中（実機確認済み） |
+| [HID Graph](https://tarosay.github.io/uiap-hid-web/hid-graph.html) | `HidGraph.ino` / `HidGraph_NeoPixel.ino` / `HidGraph_HC-SR04.ino` / `HidGraph_TOF_L1.ino` | ✅ 公開中（実機確認済み） |
 | [HID-Serial Bridge](https://tarosay.github.io/uiap-hid-web/hid-serial-bridge.html) | `HidMonitorTest.ino` / `HidBridgeTest.ino` | ✅ 公開中 |
 | [HID 接続チェック](https://tarosay.github.io/uiap-hid-web/hid-test.html) | スケッチ不要 | ✅ 公開中 |
 
@@ -646,6 +646,16 @@ TinyVM 命令セット・URB1 フォーマット・ピン配置の全リファ�
   送信とログは HID Console の役目なので持ってきていない
 - デモスケッチ `HidGraph.ino` は、センサーなしで試せるもの。ボールを 1 m から落としてはずませる計算をし、高さを 50 ms ごとに `h[mm]:値` で送る。
   床に当たった時の `bounce` と落とし直す時の `drop` が印になり、「＋変化」を 2 回押すと、落ちている間の加速度が -9800 mm/s² あたりに出る
+- スケッチソースの見出しのプルダウンで、4 本のスケッチから選べる。選んだスケッチに合わせて、ファイルのタブ・コピー・ZIP・GitHub のリンク・説明文が切り替わる。
+  ZIP の名前はスケッチの名前（`HidGraph_NeoPixel.zip` など）。4 本とも USB は Keyboard+Mouse+WebHID（`usb=kbdweb`）
+  - `HidGraph` — はずむボール（センサーなし）
+  - `HidGraph_NeoPixel` — はずむボールと同じ計算を 4 倍のスローモーションで進めて高さを送り、NeoPixel（WS2812B）の色でも高さを見せる。
+    送る間隔は 50 ms のまま（1 m から床まで約 1.8 秒、落とし直すまで約 12 秒。「＋変化」で出る加速度は -9800 / 16 ≒ -613 mm/s² あたり）。
+    LED の明るさは約 10%（`setBrightness(25)`）。
+    床の 0 mm が青、1,000 mm が赤で、その間は 水色 → 緑 → 黄 と高さに比例して連続で変わる。配線は DIN → pin 8（PC6）
+  - `HidGraph_HC-SR04` — HC-SR04（超音波距離センサー）の距離を 50 ms ごとに `dist[mm]:値`、測れない時は `nodata`。配線 TRIG → PC1、ECHO → PC2
+  - `HidGraph_TOF_L1` — VL53L1X（TOF 距離センサー）の距離を 100 ms ごとに `dist[mm]:値`、測れない時は `nodata`。
+    I2C は Wiremin、センサーのライブラリは同じフォルダの `VL53L1Xmin.h`。配線 SDA → PC1、SCL → PC2
 - ページ内に使い方と仕様を掲載
 
 ### HID 接続チェック（デバッグ / ユーティリティ）
@@ -992,6 +1002,19 @@ docs/                           ← GitHub Pages のルート
       HidGraph.ino              ← HID Graph デモスケッチ（はずむボールの高さを送る。センサー不要）
       Hid.h                     ← Hid クラス宣言
       Hid.cpp                   ← Hid クラス実装
+    HidGraph_NeoPixel/
+      HidGraph_NeoPixel.ino     ← HID Graph 用（はずむボールの高さを送り、NeoPixel の色でも見せる）
+      Hid.h                     ← Hid クラス宣言
+      Hid.cpp                   ← Hid クラス実装
+    HidGraph_HC-SR04/
+      HidGraph_HC-SR04.ino      ← HID Graph 用（HC-SR04 超音波距離センサーの距離を送る）
+      Hid.h                     ← Hid クラス宣言
+      Hid.cpp                   ← Hid クラス実装
+    HidGraph_TOF_L1/
+      HidGraph_TOF_L1.ino       ← HID Graph 用（VL53L1X TOF 距離センサーの距離を送る）
+      VL53L1Xmin.h              ← VL53L1X ライブラリを Wiremin で動くように直したもの
+      Hid.h                     ← Hid クラス宣言
+      Hid.cpp                   ← Hid クラス実装
     MazeSolver/
       MazeSolver.ino            ← 迷路探索アルゴリズム（メインスケッチ）
       MazeHID.h                 ← MazeHID クラス（WebHID 通信を担当）
@@ -1032,7 +1055,7 @@ README.md
 
 ## Hid クラス API
 
-`HidBridgeTest` / `HidMonitorTest` / `HidPrint` / `HidGraph` スケッチで共通して使用する `Hid` クラスのメソッド一覧。
+`HidBridgeTest` / `HidMonitorTest` / `HidPrint` / `HidGraph`（`HidGraph_NeoPixel` / `HidGraph_HC-SR04` / `HidGraph_TOF_L1` も）スケッチで共通して使用する `Hid` クラスのメソッド一覧。
 
 | メソッド | プロトコル | 説明 |
 |---------|-----------|------|
@@ -1054,6 +1077,26 @@ README.md
 ---
 
 ## 変更履歴
+
+### 2026-11-29
+
+**HID Graph — スケッチソースを 4 本から選べるようにし、NeoPixel の色で高さを見せるスケッチを足した**
+
+- スケッチソースの見出しをプルダウンにした。選んだスケッチに合わせて、ファイルのタブ・コピー・ZIP・GitHub のリンク・説明文が切り替わる。
+  ZIP の名前はスケッチの名前になる
+- 選べるのは `HidGraph`（はずむボール。今までのもの）・`HidGraph_NeoPixel`・`HidGraph_HC-SR04`・`HidGraph_TOF_L1` の 4 本
+- `HidGraph_HC-SR04` と `HidGraph_TOF_L1` は、別のところで作っていたものをそのまま写した（`Hid.h` / `Hid.cpp` は今の `HidGraph` と同じ中身）
+- `HidGraph_NeoPixel` を新しく書いた。はずむボールと同じ計算で高さを送り、NeoPixel の色でも高さを見せる。
+  はずむボールの速さのままでは色の変わり方が速すぎたので、送る間隔（50 ms）は変えずに、1 回に進める時間を 1/4 にした（4 倍のスローモーション。
+  1 m から床まで約 1.8 秒、落とし直すまで約 12 秒）。そのため「＋変化」で出る加速度は -9800 / 16 ≒ -613 mm/s² あたりになる。
+  LED は 1 個（`LED_COUNT 1`）。明るすぎて色が見えなかったので、明るさを約 10%（`setBrightness(25)`）にした。
+  色は段に区切らず、床の 0 mm の青から 1,000 mm の赤まで、水色 → 緑 → 黄 と高さに比例して変わる。
+  はずむたびに頂点が低くなるので、頂点の色も 1 回ごとにずれていく（100 mm より下の小さなはずみは、どれも青に近い色になる）。
+  NeoPixelmin は光らせる信号を SPI1 で作り、`show()` の間も割り込みを止めないので、USB と一緒に使える
+- 4 本とも arduino-cli（コア 1.2.18、`usb=kbdweb`・`opt=oslto`）でビルドできることを確かめた。`.bin` の大きさ:
+  `HidGraph` 6,392 B、`HidGraph_NeoPixel` 7,044 B、`HidGraph_HC-SR04` 8,184 B、`HidGraph_TOF_L1` 10,964 B
+- 4 本の ZIP を作り、中のファイルが元のファイルと同じ大きさであることをブラウザで確かめた
+- `HidGraph_NeoPixel`・`HidGraph_HC-SR04`・`HidGraph_TOF_L1` は実機で確かめた
 
 ### 2026-11-10 (5)
 

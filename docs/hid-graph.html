@@ -479,6 +479,21 @@
       transition: background 0.15s;
     }
     .ide-btn:hover { background: #0f3460; }
+    #sketch-select {
+      max-width: 100%;
+      padding: 3px 6px;
+      font-size: 0.85rem;
+      color: #7ec8e3;
+      vertical-align: middle;
+    }
+    #sketch-note code {
+      background: #0a0a1a;
+      border: 1px solid #0f3460;
+      border-radius: 3px;
+      padding: 1px 5px;
+      color: #dcdcaa;
+      font-family: monospace;
+    }
     .ide-code {
       background: #0a0e1a;
       margin: 0;
@@ -557,7 +572,7 @@
 <a class="back-link" href="index.html">&#8592; UIAPduino WebHID Lab</a>
 <h1>HID Graph</h1>
 <div class="subtitle">
-  HID ProMicro CH32V003 / Tools → USB: Keyboard+Mouse+WebHID / Sketch: HidGraph.ino /
+  HID ProMicro CH32V003 / Tools → USB: Keyboard+Mouse+WebHID / Sketch: HidGraph.ino ほか /
   <span style="color:#4caf50">hid.Print() の数値をリアルタイムでグラフ化 &amp; CSV 保存</span>
 </div>
 
@@ -705,7 +720,7 @@
 
 <!-- ── ソースビューア ─────────────────────────────────────────────── -->
 <div class="card">
-  <h2>スケッチソース &#8212; HidGraph</h2>
+  <h2>スケッチソース &#8212; <select id="sketch-select" aria-label="スケッチを選ぶ"></select></h2>
   <div class="ide-wrap">
     <div class="ide-tabbar">
       <div class="ide-tabs" id="ide-tabs"></div>
@@ -718,11 +733,7 @@
     </div>
     <pre class="ide-code" id="source-block"><code id="source-code"></code></pre>
   </div>
-  <p class="note">
-    書き込み手順: Arduino IDE &#8594; sketches/HidGraph/HidGraph.ino /
-    ボード: HID ProMicro CH32V003, Tools → USB: Keyboard+Mouse+WebHID<br>
-    センサーなしで試せるデモです。ボールを落としてはずませる計算をして、高さを <code style="background:#0a0a1a;border:1px solid #0f3460;border-radius:3px;padding:1px 5px;color:#dcdcaa;font-family:monospace;">h[mm]:値</code> の形で送ります。
-  </p>
+  <p class="note" id="sketch-note"></p>
 </div>
 
 <!-- ── 使い方と仕様 ───────────────────────────────────────────────── -->
@@ -3043,25 +3054,82 @@ $('btn-disconnect').addEventListener('click', async () => {
 // ソースビューア
 // ════════════════════════════════════════════════════════════════════════════
 
-const SKETCH_DIR = 'sketches/HidGraph/';
-const GITHUB_BASE = 'https://github.com/tarosay/uiap-hid-web/blob/main/docs/sketches/HidGraph/';
+const GITHUB_ROOT = 'https://github.com/tarosay/uiap-hid-web/blob/main/docs/sketches/';
+const FQBN = 'UIAP_HID:ch32v:CH32V003:pnum=V14,usb=kbdweb,opt=oslto';
 
-const SOURCE_FILES = [
-  { name: 'HidGraph.ino', file: 'HidGraph.ino' },
-  { name: 'Hid.h',        file: 'Hid.h' },
-  { name: 'Hid.cpp',      file: 'Hid.cpp' },
+// プルダウンで選べるスケッチ。id はフォルダ名（= ZIP の名前・.ino の名前）
+const SKETCHES = [
+  {
+    id: 'HidGraph',
+    label: 'HidGraph（はずむボール・センサーなし）',
+    files: ['HidGraph.ino', 'Hid.h', 'Hid.cpp'],
+    note: 'センサーなしで試せるデモです。ボールを落としてはずませる計算をして、高さを <code>h[mm]:値</code> の形で送ります。' +
+          '床に当たった時の <code>bounce</code> と、落とし直す時の <code>drop</code> は印になります。',
+  },
+  {
+    id: 'HidGraph_NeoPixel',
+    label: 'HidGraph_NeoPixel（はずむボール＋NeoPixel の色）',
+    files: ['HidGraph_NeoPixel.ino', 'Hid.h', 'Hid.cpp'],
+    note: 'はずむボールと同じ計算を 4 倍のスローモーションで進めて高さを <code>h[mm]:値</code> の形で送り、NeoPixel（WS2812B）の色でも高さを見せます。' +
+          '送る間隔は 50 ms のままです（1 m から床まで約 1.8 秒。「＋変化」で出る加速度は -613 mm/s² あたり）。' +
+          '床の 0 mm が青、1,000 mm が赤で、その間は 水色 → 緑 → 黄 と高さに比例して連続で変わります。<br>' +
+          '配線: DIN → pin 8（PC6）※このピンに固定',
+  },
+  {
+    id: 'HidGraph_HC-SR04',
+    label: 'HidGraph_HC-SR04（超音波距離センサー）',
+    files: ['HidGraph_HC-SR04.ino', 'Hid.h', 'Hid.cpp'],
+    note: 'HC-SR04（超音波距離センサー）で測った距離を、50 ms ごとに <code>dist[mm]:値</code> の形で送ります。' +
+          '反射が返ってこなかった時は <code>nodata</code> を送り、印になります。<br>' +
+          '配線: TRIG → PC1、ECHO → PC2',
+  },
+  {
+    id: 'HidGraph_TOF_L1',
+    label: 'HidGraph_TOF_L1（TOF 距離センサー VL53L1X）',
+    files: ['HidGraph_TOF_L1.ino', 'Hid.h', 'Hid.cpp', 'VL53L1Xmin.h'],
+    note: 'VL53L1X（TOF 距離センサー）で測った距離を、100 ms ごとに <code>dist[mm]:値</code> の形で送ります。' +
+          '測れなかった時は <code>nodata</code> を送り、印になります。' +
+          'I2C は Wiremin を使い、センサーのライブラリは同じフォルダの <code>VL53L1Xmin.h</code> です。<br>' +
+          '配線: SDA → PC1、SCL → PC2',
+  },
 ];
 
+let sketch = SKETCHES[0];
 let activeTab = 0;
 let srcVisible = false;
-let srcCache = {};
+const srcCache = {};   // 'フォルダ/ファイル' → 中身
+
+function srcPath(i) { return sketch.id + '/' + sketch.files[i]; }
+
+function buildSketchSelect() {
+  const sel = $('sketch-select');
+  SKETCHES.forEach((sk, i) => {
+    const op = document.createElement('option');
+    op.value = String(i);
+    op.textContent = sk.label;
+    sel.appendChild(op);
+  });
+  sel.addEventListener('change', () => selectSketch(+sel.value));
+}
+
+function selectSketch(n) {
+  sketch = SKETCHES[n];
+  activeTab = 0;
+  buildTabs();
+  $('btn-github-src').href = GITHUB_ROOT + srcPath(0);
+  $('sketch-note').innerHTML =
+    '書き込み手順: Arduino IDE &#8594; sketches/' + sketch.id + '/' + sketch.files[0] + ' / ' +
+    'ボード: HID ProMicro CH32V003, Tools → USB: Keyboard+Mouse+WebHID<br>' + sketch.note;
+  if (srcVisible) loadAndShow(0);
+}
 
 function buildTabs() {
   const tabs = $('ide-tabs');
-  SOURCE_FILES.forEach((sf, i) => {
+  tabs.textContent = '';
+  sketch.files.forEach((file, i) => {
     const tab = document.createElement('div');
-    tab.className = 'ide-tab' + (i === 0 ? ' active' : '');
-    tab.textContent = sf.name;
+    tab.className = 'ide-tab' + (i === activeTab ? ' active' : '');
+    tab.textContent = file;
     tab.addEventListener('click', () => switchTab(i));
     tabs.appendChild(tab);
   });
@@ -3073,22 +3141,26 @@ function switchTab(i) {
     t.classList.toggle('active', idx === i);
   });
   if (srcVisible) loadAndShow(i);
-  $('btn-github-src').href = GITHUB_BASE + SOURCE_FILES[i].file;
+  $('btn-github-src').href = GITHUB_ROOT + srcPath(i);
 }
 
-async function fetchSource(i) {
-  if (srcCache[i]) return;
+async function fetchSource(path) {
+  if (srcCache[path]) return srcCache[path];
   try {
-    const res = await fetch(SKETCH_DIR + SOURCE_FILES[i].file);
-    srcCache[i] = res.ok ? await res.text() : '(読み込みに失敗しました)';
+    const res = await fetch('sketches/' + path);
+    srcCache[path] = res.ok ? await res.text() : '(読み込みに失敗しました)';
   } catch (_) {
-    srcCache[i] = '(読み込みに失敗しました)';
+    srcCache[path] = '(読み込みに失敗しました)';
   }
+  return srcCache[path];
 }
 
 async function loadAndShow(i) {
-  await fetchSource(i);
-  $('source-code').innerHTML = highlight(srcCache[i]);
+  const path = srcPath(i);
+  const text = await fetchSource(path);
+  // 読み込んでいる間に別のスケッチ・ファイルを選んだら、古いほうは出さない
+  if (path !== srcPath(activeTab) || !srcVisible) return;
+  $('source-code').innerHTML = highlight(text);
   $('source-block').className = 'ide-code visible';
   $('btn-toggle-src').textContent = '非表示';
 }
@@ -3104,8 +3176,8 @@ $('btn-toggle-src').addEventListener('click', async () => {
 });
 
 $('btn-copy-src').addEventListener('click', async () => {
-  await fetchSource(activeTab);
-  navigator.clipboard.writeText(srcCache[activeTab]).then(() => {
+  const text = await fetchSource(srcPath(activeTab));
+  navigator.clipboard.writeText(text).then(() => {
     const orig = $('btn-copy-src').textContent;
     $('btn-copy-src').textContent = 'コピー済!';
     setTimeout(() => { $('btn-copy-src').textContent = orig; }, 1500);
@@ -3113,17 +3185,16 @@ $('btn-copy-src').addEventListener('click', async () => {
 });
 
 $('btn-download-src').addEventListener('click', async () => {
-  const sketchName = 'HidGraph';
-  for (let i = 0; i < SOURCE_FILES.length; i++) await fetchSource(i);
+  const sk = sketch;
   const zip = new JSZip();
-  const folder = zip.folder(sketchName);
-  SOURCE_FILES.forEach((sf, i) => folder.file(sf.file, srcCache[i] || ''));
+  const folder = zip.folder(sk.id);
+  for (const file of sk.files) folder.file(file, await fetchSource(sk.id + '/' + file));
   // Arduino IDE 2.1+ がスケッチを開いたときに HID ProMicro CH32V003 を自動選択（ボードパッケージは要インストール）
-  folder.file('sketch.yaml', 'default_fqbn: UIAP_HID:ch32v:CH32V003:pnum=V14,usb=kbdweb,opt=oslto\n');
+  folder.file('sketch.yaml', 'default_fqbn: ' + FQBN + '\n');
   const blob = await zip.generateAsync({ type: 'blob' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = sketchName + '.zip'; a.click();
+  a.href = url; a.download = sk.id + '.zip'; a.click();
   URL.revokeObjectURL(url);
 });
 
@@ -3165,8 +3236,8 @@ function highlight(code) {
 // 初期化
 // ════════════════════════════════════════════════════════════════════════════
 
-buildTabs();
-$('btn-github-src').href = GITHUB_BASE + SOURCE_FILES[0].file;
+buildSketchSelect();
+selectSketch(0);
 
 setAreaHeight();
 initPointer();
