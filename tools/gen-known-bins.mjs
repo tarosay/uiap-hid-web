@@ -3,7 +3,7 @@
 // 配ったことのあるファームの一覧を作る。「⚙ 準備」の「基板のファームを調べる」が、
 // 基板から読み出した Flash をこの一覧と照合して、どの版が入っているかを出す。
 //
-//   git の履歴にある docs/lib/flasher/blockBin.js と sketchBins.js の全版
+//   git の履歴にある docs/lib/flasher/blockBin.js・sketchBins.js・graphBins.js の全版
 //   ＋ 作業ツリーの版（いま配っている版）
 //     → docs/lib/flasher/knownBins.js
 //
@@ -17,7 +17,7 @@
 // 基板から見て区別できるのは .bin だけなので、同じ .bin は 1 件にまとめ、
 // 出てきたコミットを並べる。
 //
-// build-block-bin.mjs と embed-bins.mjs が最後にこれを呼ぶ。手で走らせてもよい:
+// build-block-bin.mjs・embed-bins.mjs・embed-graph-bins.mjs が最後にこれを呼ぶ。手で走らせてもよい:
 //   node tools/gen-known-bins.mjs
 
 import fs from 'fs';
@@ -30,6 +30,7 @@ const outPath = path.join(root, 'docs', 'lib', 'flasher', 'knownBins.js');
 const SOURCES = [
   { file: 'docs/lib/flasher/blockBin.js',   page: 'URB Block Lab' },
   { file: 'docs/lib/flasher/sketchBins.js', page: 'URB EE Lab' },
+  { file: 'docs/lib/flasher/graphBins.js',  page: 'HID Graph' },
 ];
 
 const git = args => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
@@ -75,7 +76,7 @@ for (const src of SOURCES) {
 const entries = [...byHash.values()];
 const js = `// このファイルは tools/gen-known-bins.mjs が作ります。手で編集しないでください。
 //
-// これまでに配ったファームの一覧（git の履歴にある blockBin.js / sketchBins.js の全版）。
+// これまでに配ったファームの一覧（git の履歴にある blockBin.js / sketchBins.js / graphBins.js の全版）。
 // 「⚙ 準備」の「基板のファームを調べる」が、基板から読み出した Flash の先頭 size バイトの
 // SHA-256 をここの binSha256 と比べて、どの版が入っているかを出す。
 //

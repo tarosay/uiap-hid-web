@@ -1,6 +1,6 @@
 // このファイルは tools/gen-known-bins.mjs が作ります。手で編集しないでください。
 //
-// これまでに配ったファームの一覧（git の履歴にある blockBin.js / sketchBins.js の全版）。
+// これまでに配ったファームの一覧（git の履歴にある blockBin.js / sketchBins.js / graphBins.js の全版）。
 // 「⚙ 準備」の「基板のファームを調べる」が、基板から読み出した Flash の先頭 size バイトの
 // SHA-256 をここの binSha256 と比べて、どの版が入っているかを出す。
 //
@@ -214,7 +214,13 @@ export const KNOWN_BINS = [
     "page": "URB Block Lab",
     "name": "UIAPrubyEeVmQ1PwAdSeNrUsRnPpEv",
     "label": "URB Block Lab 専用 / EEPROM 自動認識 0x50",
-    "commits": []
+    "commits": [
+      {
+        "hash": "f40f303",
+        "date": "2026-11-13",
+        "subject": "fix: 配布ファームをコア 1.2.16 で作り直し、macOS の Chrome で WebHID の機器として出るようにする"
+      }
+    ]
   },
   {
     "binSha256": "3748d108ca843bb6cd8015adde97072e46cfe0beebd55a2d4c28833ac057f07a",
@@ -974,7 +980,13 @@ export const KNOWN_BINS = [
     "page": "URB EE Lab",
     "name": "UIAPrubyEeVmQ1PwAdSeNpUsRnEc",
     "label": "サーボ / 24FC256",
-    "commits": []
+    "commits": [
+      {
+        "hash": "f40f303",
+        "date": "2026-11-13",
+        "subject": "fix: 配布ファームをコア 1.2.16 で作り直し、macOS の Chrome で WebHID の機器として出るようにする"
+      }
+    ]
   },
   {
     "binSha256": "e9d6a9d3370cee504d09abae8d7d250078dd911bc53570e96b0afcc95dc366bf",
@@ -982,7 +994,13 @@ export const KNOWN_BINS = [
     "page": "URB EE Lab",
     "name": "UIAPrubyEeVmQ1PwAdSeNpUsRnEc",
     "label": "サーボ / CAT24M01WI 0x50",
-    "commits": []
+    "commits": [
+      {
+        "hash": "f40f303",
+        "date": "2026-11-13",
+        "subject": "fix: 配布ファームをコア 1.2.16 で作り直し、macOS の Chrome で WebHID の機器として出るようにする"
+      }
+    ]
   },
   {
     "binSha256": "d6de556cbd8bc7ef67df057d98e6244788e96e30114e356b4a34ddfda392ac1f",
@@ -990,7 +1008,13 @@ export const KNOWN_BINS = [
     "page": "URB EE Lab",
     "name": "UIAPrubyEeVmQ1PwAdSeNpUsRnEc",
     "label": "サーボ / CAT24M01WI 0x52",
-    "commits": []
+    "commits": [
+      {
+        "hash": "f40f303",
+        "date": "2026-11-13",
+        "subject": "fix: 配布ファームをコア 1.2.16 で作り直し、macOS の Chrome で WebHID の機器として出るようにする"
+      }
+    ]
   },
   {
     "binSha256": "d015e92bff914094fba3df85cf2c3ba48195c38e786cb913e42498c8724fb438",
@@ -998,7 +1022,13 @@ export const KNOWN_BINS = [
     "page": "URB EE Lab",
     "name": "UIAPrubyEeVmQ1TnAdSeNpUsRnEc",
     "label": "ブザー / 24FC256",
-    "commits": []
+    "commits": [
+      {
+        "hash": "f40f303",
+        "date": "2026-11-13",
+        "subject": "fix: 配布ファームをコア 1.2.16 で作り直し、macOS の Chrome で WebHID の機器として出るようにする"
+      }
+    ]
   },
   {
     "binSha256": "e9765b64a2ce8a24092b3b4c83e7e693d97a46386dc936414c90e4bfd17da023",
@@ -1006,7 +1036,13 @@ export const KNOWN_BINS = [
     "page": "URB EE Lab",
     "name": "UIAPrubyEeVmQ1TnAdSeNpUsRnEc",
     "label": "ブザー / CAT24M01WI 0x50",
-    "commits": []
+    "commits": [
+      {
+        "hash": "f40f303",
+        "date": "2026-11-13",
+        "subject": "fix: 配布ファームをコア 1.2.16 で作り直し、macOS の Chrome で WebHID の機器として出るようにする"
+      }
+    ]
   },
   {
     "binSha256": "ed5bdc0939cc3dceb9428080551f28923a97f3bb48bf45d244db0a0387cde68a",
@@ -1014,6 +1050,44 @@ export const KNOWN_BINS = [
     "page": "URB EE Lab",
     "name": "UIAPrubyEeVmQ1TnAdSeNpUsRnEc",
     "label": "ブザー / CAT24M01WI 0x52",
+    "commits": [
+      {
+        "hash": "f40f303",
+        "date": "2026-11-13",
+        "subject": "fix: 配布ファームをコア 1.2.16 で作り直し、macOS の Chrome で WebHID の機器として出るようにする"
+      }
+    ]
+  },
+  {
+    "binSha256": "23457c2b2e2989caae8860a32e6cc3cbab7b6400f3c627468538b083e5c233dc",
+    "size": 6392,
+    "page": "HID Graph",
+    "name": "HidGraph",
+    "label": "HidGraph（はずむボール・センサーなし）",
+    "commits": []
+  },
+  {
+    "binSha256": "7e63e0b5d1c9fdee4ce0d1237f97f552d3395d5e67402d6455c4c0a0fde1a04f",
+    "size": 7044,
+    "page": "HID Graph",
+    "name": "HidGraph_NeoPixel",
+    "label": "HidGraph_NeoPixel（はずむボール＋NeoPixel の色）",
+    "commits": []
+  },
+  {
+    "binSha256": "757f30da091efbef25e7038e96d8702d4ad71b2ec547c6b2f5f13ca55d7193ac",
+    "size": 8184,
+    "page": "HID Graph",
+    "name": "HidGraph_HC-SR04",
+    "label": "HidGraph_HC-SR04（超音波距離センサー）",
+    "commits": []
+  },
+  {
+    "binSha256": "031e15bb71fa859ca85822cb59752f458c572c0d7b3f702e0bffbeb79b3729a2",
+    "size": 10964,
+    "page": "HID Graph",
+    "name": "HidGraph_TOF_L1",
+    "label": "HidGraph_TOF_L1（TOF 距離センサー VL53L1X）",
     "commits": []
   }
 ];

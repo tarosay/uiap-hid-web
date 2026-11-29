@@ -486,6 +486,23 @@
       color: #7ec8e3;
       vertical-align: middle;
     }
+    .flash-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    #flash-status { font-size: 0.82rem; color: #aaa; }
+    #flash-status.ok  { color: #81c784; }
+    #flash-status.err { color: #ef5350; }
+    .flash-cb {
+      font-size: 0.85rem;
+      color: #c8d0e0;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+    .flash-cb strong { color: #7fe7c4; }
     #sketch-note code {
       background: #0a0a1a;
       border: 1px solid #0f3460;
@@ -733,6 +750,14 @@
     </div>
     <pre class="ide-code" id="source-block"><code id="source-code"></code></pre>
   </div>
+  <!-- bin でそのまま書き込む（決定 55）。書き込むのは見出しのプルダウンで選んだスケッチ -->
+  <div class="flash-row">
+    <button id="btn-flash" class="primary" disabled>&#9889; <span id="flash-name">HidGraph.bin</span> を書き込む</button>
+    <span id="flash-status" role="status" aria-live="polite"></span>
+  </div>
+  <p class="flash-cb"><strong>Chromebook の人も、このボタンで書き込めます。</strong>Arduino IDE を入れられない PC でも、Chrome（または Edge）だけで書き込めます。</p>
+  <p class="note">基板のボタンを押したまま USB をつなぎ、すぐにボタンを離してから、上のボタンを押して出てきた一覧から基板を選んでください。
+    書き込みが終わると、基板はそのスケッチで動き出します（「接続」から接続し直してください）。</p>
   <p class="note" id="sketch-note"></p>
 </div>
 
@@ -3121,6 +3146,8 @@ function selectSketch(n) {
     '書き込み手順: Arduino IDE &#8594; sketches/' + sketch.id + '/' + sketch.files[0] + ' / ' +
     'ボード: HID ProMicro CH32V003, Tools → USB: Keyboard+Mouse+WebHID<br>' + sketch.note;
   if (srcVisible) loadAndShow(0);
+  updateFlashUi();
+  prepareFlash(sketch);
 }
 
 function buildTabs() {
@@ -3196,6 +3223,141 @@ $('btn-download-src').addEventListener('click', async () => {
   const a = document.createElement('a');
   a.href = url; a.download = sk.id + '.zip'; a.click();
   URL.revokeObjectURL(url);
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// bin でそのまま書き込む（決定 55）
+//   bin は docs/lib/flasher/graphBins.js に base64 で入っている（tools/embed-graph-bins.mjs が作る）。
+//   書き込みは URB EE Lab / URB Block Lab と同じ rv003usb_webflasher（書き込みモードの基板 1209:B803）。
+// ════════════════════════════════════════════════════════════════════════════
+
+const BOOTLOADER_FILTER = { vendorId: 0x1209, productId: 0xB803 };
+// rv003usb_webflasher の step。0〜3 は準備、4 は書き込み、5 は今の中身との照合（違う所が見つかるまで 5 になる）、6 は起動
+const FLASH_STEP_LABEL = ['準備中', '準備中', '準備中', '準備中', '書き込み中', '確かめています', '起動しています'];
+
+// このページは module ではないので、import() で読む。読み込みはページを開いた時に始めておく
+const flasherMods = Promise.all([
+  import('./lib/flasher/rv003usb_webflasher.js'),
+  import('./lib/flasher/graphBins.js'),
+]);
+
+const flashReady = new Map();   // スケッチの id → { bytes } / { error }
+let flashing = false;
+
+function setFlashStatus(msg, kind) {
+  const el = $('flash-status');
+  el.textContent = msg;
+  el.className = kind || '';
+}
+
+function updateFlashUi() {
+  $('flash-name').textContent = sketch.id + '.bin';
+  const r = flashReady.get(sketch.id);
+  $('btn-flash').disabled = flashing || !r || !!r.error;
+  if (flashing) return;
+  if (!r) setFlashStatus('');
+  else if (r.error) setFlashStatus(r.error, 'err');
+  else setFlashStatus(`${r.bytes.length.toLocaleString()} B`);
+}
+
+async function sha256Hex(buf) {
+  const d = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ⚠ 照合と復号は**クリックの前に**済ませておく。
+// requestDevice() はユーザー操作の直後でないと SecurityError になるので、
+// クリックの中でソースの読み込みや SHA-256 を待つと、その間に有効期間が切れて選ぶ画面が出せない。
+async function prepareFlash(sk) {
+  if (flashReady.has(sk.id)) return;
+  let result;
+  try {
+    const [, { GRAPH_BINS, GRAPH_BIN_FQBN, FLASH_SIZE }] = await flasherMods;
+    const bin = GRAPH_BINS[sk.id];
+    if (!bin) throw new Error('同梱の bin がありません（tools/embed-graph-bins.mjs の実行が必要）');
+    if (GRAPH_BIN_FQBN !== FQBN) throw new Error('同梱の bin のボード設定がページと違います（tools/embed-graph-bins.mjs の実行が必要）');
+    // ページが見せる・ZIP で配るソースと、bin を作ったソースが同じかを確かめる
+    const files = Object.keys(bin.src);
+    if (files.length !== sk.files.length || sk.files.some(f => !(f in bin.src))) {
+      throw new Error('同梱の bin のファイル構成がページと違います（tools/embed-graph-bins.mjs の実行が必要）');
+    }
+    for (const f of sk.files) {
+      const res = await fetch('sketches/' + sk.id + '/' + f, { cache: 'no-cache' });
+      if (!res.ok) throw new Error(`ソースを読めませんでした（${f}）`);
+      if (await sha256Hex(await res.arrayBuffer()) !== bin.src[f]) {
+        console.error('[hid-graph] source hash mismatch', sk.id, f);
+        throw new Error('同梱の bin がソースより古いため書き込めません（tools/embed-graph-bins.mjs の実行が必要）');
+      }
+    }
+    const bytes = Uint8Array.from(atob(bin.base64), c => c.charCodeAt(0));
+    if (bytes.length !== bin.size || bytes.length > FLASH_SIZE) throw new Error('同梱の bin の復号に失敗しました');
+    if (await sha256Hex(bytes) !== bin.binSha256) throw new Error('同梱の bin の検証に失敗しました');
+    result = { bytes };
+  } catch (e) {
+    console.error('[hid-graph] bin prepare failed:', e);
+    result = { error: e && e.message ? e.message : '同梱の bin の検証に失敗しました' };
+  }
+  flashReady.set(sk.id, result);
+  updateFlashUi();
+}
+
+/**
+ * 書き込みモードの基板を探す。許可済みなら getDevices() で拾え、無ければ
+ * requestDevice() を出す。後者はクリック直後でないと SecurityError になる。
+ */
+async function findBootloader() {
+  let dev = null;
+  try {
+    dev = (await navigator.hid.getDevices()).find(d =>
+      d.vendorId === BOOTLOADER_FILTER.vendorId && d.productId === BOOTLOADER_FILTER.productId) || null;
+    if (!dev) dev = (await navigator.hid.requestDevice({ filters: [BOOTLOADER_FILTER] }))[0] || null;
+  } catch (e) {
+    console.error('[hid-graph] bootloader lookup failed:', e);
+    if (e && e.name === 'SecurityError')      setFlashStatus('選ぶ画面を表示できませんでした。もう一度押してください', 'err');
+    else if (e && e.name === 'NotFoundError') setFlashStatus('基板が選ばれませんでした', 'err');
+    else setFlashStatus(`基板を見つけられませんでした（${e?.name || '不明'}）`, 'err');
+    return null;
+  }
+  if (!dev) {
+    setFlashStatus('書き込みモードの基板が見つかりません（1209:B803）', 'err');
+    return null;
+  }
+  // rv003usb_webflasher は必ず open() を呼ぶので、開いたまま渡すと InvalidStateError になる
+  if (dev.opened) { try { await dev.close(); } catch (_) {} }
+  return dev;
+}
+
+$('btn-flash').addEventListener('click', async () => {
+  if (flashing) return;
+  if (!navigator.hid) { setFlashStatus('このブラウザは WebHID に対応していません（Chrome か Edge）', 'err'); return; }
+  const sk = sketch;
+  const ready = flashReady.get(sk.id);
+  if (!ready || ready.error) return;
+
+  flashing = true;
+  $('btn-flash').disabled = true;
+  $('sketch-select').disabled = true;   // 書き込み中に選び直すと、ボタンの名前と書き込んでいるものがずれる
+  setFlashStatus('基板を探しています…');
+  try {
+    // ここまで await を挟まない。挟むと requestDevice() が選ぶ画面を出せなくなる。
+    const dev = await findBootloader();
+    if (!dev) return;
+    const [{ default: rv003usb_webflasher }] = await flasherMods;
+    // ⚠ 失敗しても例外は投げず null を返す。true のときだけ成功
+    const ok = await rv003usb_webflasher(ready.bytes, st => {
+      const pct = st.size ? Math.round(st.offset / st.size * 100) : 0;
+      setFlashStatus(`${FLASH_STEP_LABEL[st.step] ?? '処理中'} ${pct}%`);
+    }, dev);
+    if (ok === true) setFlashStatus(`${sk.id}.bin を書き込みました（${ready.bytes.length.toLocaleString()} B）`, 'ok');
+    else setFlashStatus('書き込みに失敗しました（詳しくはコンソール）', 'err');
+  } catch (e) {
+    console.error('[hid-graph] flash failed:', e);
+    setFlashStatus('書き込みに失敗しました（詳しくはコンソール）', 'err');
+  } finally {
+    flashing = false;
+    $('sketch-select').disabled = false;
+    $('btn-flash').disabled = false;
+  }
 });
 
 // ── Arduino 簡易シンタックスハイライト ──────────────────────────────────────

@@ -656,6 +656,11 @@ TinyVM 命令セット・URB1 フォーマット・ピン配置の全リファ�
   - `HidGraph_HC-SR04` — HC-SR04（超音波距離センサー）の距離を 50 ms ごとに `dist[mm]:値`、測れない時は `nodata`。配線 TRIG → PC1、ECHO → PC2
   - `HidGraph_TOF_L1` — VL53L1X（TOF 距離センサー）の距離を 100 ms ごとに `dist[mm]:値`、測れない時は `nodata`。
     I2C は Wiremin、センサーのライブラリは同じフォルダの `VL53L1Xmin.h`。配線 SDA → PC1、SCL → PC2
+- **Arduino IDE なしで、選んだスケッチをそのまま基板に書き込める（Arduino IDE を入れられない Chromebook の人のため）。**ソースの枠のすぐ下の「⚡ <スケッチ名>.bin を書き込む」で、
+  プルダウンで選んだスケッチの `.bin` を書き込みモードの基板（1209:B803）へ書き込む（URB EE Lab と同じ書き込みの仕組み）。
+  基板のボタンを押したまま USB をつなぎ、すぐ離してから押す。書き込みが終わると基板はそのスケッチで動き出す。
+  `.bin` は `docs/lib/flasher/graphBins.js` に base64 で入っている（`tools/embed-graph-bins.mjs` が作る）。
+  ページは書き込む前に、表示・ZIP に使うソースと `.bin` を作ったソースの SHA-256 を比べ、違えば書き込まない
 - ページ内に使い方と仕様を掲載
 
 ### HID 接続チェック（デバッグ / ユーティリティ）
@@ -961,6 +966,7 @@ docs/                           ← GitHub Pages のルート
       rv003usb_webflasher.js    ← rv003usb ブートローダへの書き込み（MIT。上流をそのまま同梱）
       sketchBins.js             ← ビルド済みファーム 6 種を base64 で内包（tools/embed-bins.mjs が生成）
       blockBin.js               ← URB Block Lab 専用ファーム 1 本（tools/build-block-bin.mjs が生成）
+      graphBins.js              ← HID Graph のスケッチ 4 本の .bin を base64 で内包（tools/embed-graph-bins.mjs が生成）
       rv003usb_reader.js        ← ブートローダから Flash を読み出して照合する（フラッシャから読み出し部分だけ写したもの。MIT）
       knownBins.js              ← これまでに配ったファームのハッシュ一覧（tools/gen-known-bins.mjs が生成）
   favicon.svg                   ← 全ページ共通ファビコン
@@ -1041,8 +1047,10 @@ tools/
   embed-bins.mjs                ← URB EE Lab の配布ファームを作る。generateIno →
                                    arduino-cli → .bin → base64 を一連で回し
                                    docs/lib/flasher/sketchBins.js を生成する
+  embed-graph-bins.mjs          ← HID Graph のスケッチ 4 本（hid-graph.html の SKETCHES）を
+                                   arduino-cli → .bin → base64 にし、docs/lib/flasher/graphBins.js を生成する
   gen-known-bins.mjs            ← git の履歴から配布ファームのハッシュを集め、knownBins.js を生成する
-                                   （embed-bins.mjs と build-block-bin.mjs が最後に呼ぶ）
+                                   （embed-bins.mjs・build-block-bin.mjs・embed-graph-bins.mjs が最後に呼ぶ）
 README.md
 ```
 
@@ -1050,6 +1058,7 @@ README.md
 > arduino-cli が要るためです。生成物はリポジトリに追跡させ、`generateIno` を直したときだけ
 > リポジトリのルートで `node tools/embed-bins.mjs` を走らせてください。
 > 走らせ忘れると、ページ側の SHA-256 照合が書き込みを止めます。
+> HID Graph の `tools/embed-graph-bins.mjs` も同じで、`docs/sketches/HidGraph*/` のスケッチを直したときに走らせてください。
 
 ---
 
@@ -1077,6 +1086,27 @@ README.md
 ---
 
 ## 変更履歴
+
+### 2026-11-30
+
+**HID Graph — 選んだスケッチを、Arduino IDE なしでそのまま基板に書き込めるようにした**
+
+- スケッチソースの枠のすぐ下に「⚡ <スケッチ名>.bin を書き込む」ボタンを置いた。書き込むのは見出しのプルダウンで選んだスケッチで、
+  ボタンの名前もそれに合わせて変わる。書き込み中はプルダウンを選び直せない
+- 書き込みは URB EE Lab / URB Block Lab と同じ `rv003usb_webflasher.js` で、書き込みモードの基板（1209:B803）へ書き込む。
+  書き込みが終わると基板はそのスケッチで動き出す
+- ボタンのすぐ下に「Chromebook の人も、このボタンで書き込めます。」を目立つ色で出した
+- 4 本の `.bin` を `docs/lib/flasher/graphBins.js` に base64 で入れた。作るのは新しい `tools/embed-graph-bins.mjs`
+  （スケッチの一覧と FQBN は `hid-graph.html` から読む。コア 1.2.18、`usb=kbdweb`・`opt=oslto`）。
+  大きさは `HidGraph` 6,392 B、`HidGraph_NeoPixel` 7,044 B、`HidGraph_HC-SR04` 8,184 B、`HidGraph_TOF_L1` 10,964 B
+- ページは書き込む前に、表示・ZIP に使うソースの各ファイルと `.bin` を作ったソースの SHA-256 を比べ、1 つでも違えば書き込まない
+  （スケッチを直して `.bin` を作り直し忘れた時のため）
+- URB Block Lab の「基板のファームウェアを調べる」の照合表（`knownBins.js`）に、この 4 本を足した。
+  入っていると「HID Graph 用です」と出る
+- ブラウザで確かめたこと: 4 本とも照合が通ってボタンが押せる／ソースを 1 バイト変えると「同梱の bin がソースより古いため書き込めません」で止まる／
+  基板を選ばなかった時と、書き込みに失敗した時の表示
+- UIAPduino の実機で書き込めることを確かめた。Chromebook ではまだ試していない
+  （同じ書き込みの仕組みの URB Block Lab は Chromebook で書き込めている）
 
 ### 2026-11-29
 
